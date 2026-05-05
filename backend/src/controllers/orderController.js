@@ -16,7 +16,11 @@ const placeOrder = async (req, res) => {
       address,
     } = req.body;
 
-    if (!cartAmount || !discount || !deliveryFee) {
+    if (
+      cartAmount === undefined ||
+      discount === undefined ||
+      deliveryFee === undefined
+    ) {
       return res.status(400).json({
         success: false,
         message:
@@ -47,7 +51,7 @@ const placeOrder = async (req, res) => {
     for (const item of items) {
       await productModel.updateOne(
         { _id: item._id, "sizes.size": item.size },
-        { $inc: { "sizes.$.qty": -item.quantity } }
+        { $inc: { "sizes.$.qty": -item.quantity } },
       );
 
       const product = await productModel.findById(item._id);
@@ -146,7 +150,7 @@ const momoCallback = async (req, res) => {
 
     if (resultCode === "0") {
       const decoded = JSON.parse(
-        Buffer.from(extraData, "base64").toString("utf8")
+        Buffer.from(extraData, "base64").toString("utf8"),
       );
       const { orderId } = decoded;
 
@@ -160,7 +164,7 @@ const momoCallback = async (req, res) => {
       for (const item of order.items) {
         await productModel.updateOne(
           { _id: item._id, "sizes.size": item.size },
-          { $inc: { "sizes.$.qty": -item.quantity } }
+          { $inc: { "sizes.$.qty": -item.quantity } },
         );
 
         const product = await productModel.findById(item._id);
