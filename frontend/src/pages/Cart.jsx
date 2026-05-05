@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useState } from "react";
 import { ShopContext } from "../context/ShopContext";
 import Title from "../components/Title";
 import CartTotal from "../components/CartTotal";
+import QuantityControl from "../components/QuantityControl";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { assets } from "../assets/assets";
@@ -45,14 +46,14 @@ const Cart = () => {
     else {
       const newSelected = {};
       cartData.forEach(
-        (item) => (newSelected[`${item._id}_${item.size}`] = true)
+        (item) => (newSelected[`${item._id}_${item.size}`] = true),
       );
       setSelectedItems(newSelected);
     }
   };
 
   const selectedCartData = cartData.filter(
-    (item) => selectedItems[`${item._id}_${item.size}`]
+    (item) => selectedItems[`${item._id}_${item.size}`],
   );
 
   return (
@@ -80,6 +81,12 @@ const Cart = () => {
             if (!productData) return null;
 
             const key = `${item._id}_${item.size}`;
+
+            // lấy tồn kho theo size
+            const sizeItem = productData.sizes.find(
+              (s) => s.size === item.size,
+            );
+            const maxQty = sizeItem?.qty || 0;
 
             return (
               <div
@@ -114,20 +121,13 @@ const Cart = () => {
                   </div>
                 </div>
 
-                <input
-                  type="number"
-                  min={1}
+                <QuantityControl
                   value={item.quantity}
-                  onChange={(e) =>
-                    e.target.value === "" || e.target.value === "0"
-                      ? null
-                      : updateQuantity(
-                          item._id,
-                          item.size,
-                          Number(e.target.value)
-                        )
-                  }
-                  className="border max-w-10 sm:max-w-20 px-1 py-1 border-gray-300"
+                  max={maxQty}
+                  onChange={(val) => {
+                    if (val === "") return;
+                    updateQuantity(item._id, item.size, val);
+                  }}
                 />
 
                 <img
