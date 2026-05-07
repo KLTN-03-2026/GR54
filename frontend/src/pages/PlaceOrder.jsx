@@ -102,6 +102,16 @@ const PlaceOrder = () => {
         );
         if (response.data.payUrl) window.location.href = response.data.payUrl;
         else toast.error("Không nhận được link thanh toán MoMo!");
+      } 
+       else if (method === "payos") {
+        const response = await axios.post(
+          `${backendUrl}/api/payos`,
+          { ...orderData },
+          { headers: { token } }
+        );
+        const payosUrl = response.data.checkoutUrl || response.data.payUrl;
+        if (payosUrl) window.location.href = payosUrl;
+        else toast.error("Không nhận được link thanh toán PayOS");
       } else {
         toast.error("Vui lòng chọn phương thức thanh toán!");
       }
@@ -220,6 +230,17 @@ const PlaceOrder = () => {
                 }`}
               ></p>
               <img src={assets.momo_logo} className="h-5 mx-4" alt="" />
+            </div>
+            <div
+              onClick={() => setMethod("payos")}
+              className="flex items-center gap-3 border border-gray-300 p-2 px-3 cursor-pointer"
+            >
+              <p
+                className={`min-w-3.5 h-3.5 border rounded-full ${
+                  method === "payos" ? "bg-green-400" : ""
+                }`}
+              ></p>
+              <img src={assets.payos_logo} className="h-5 mx-4" alt="" />
             </div>
             <div
               onClick={() => setMethod("cod")}

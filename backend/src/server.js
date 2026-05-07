@@ -12,7 +12,7 @@ import profileRouter from "./routes/profileRoute.js";
 import adminUserRouter from "./routes/adminUserRouter.js";
 import couponRouter from "./routes/couponRoute.js";
 import stockRouter from "./routes/stockRoute.js";
-
+import payosRouter from "./routes/payos.js"
 dotenv.config();
 
 // App config
@@ -36,6 +36,7 @@ app.use("/api/profile", profileRouter);
 app.use("/api/admin/users", adminUserRouter);
 app.use("/api/coupon", couponRouter);
 app.use("/api/stock", stockRouter);
+app.use("/api/payos",payosRouter)
 // Lấy tất cả user
 userRouter.get("/all", async (req, res) => {
   try {
