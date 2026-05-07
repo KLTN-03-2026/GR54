@@ -23,7 +23,7 @@ connectCloudinary();
 
 // Middlewares
 app.use(express.json());
-app.use(express.urlencoded({ extended: true })); // <-- thêm dòng này
+app.use(express.urlencoded({ extended: true }));
 app.use(cors());
 
 // API endpoints
