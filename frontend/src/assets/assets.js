@@ -73,6 +73,7 @@ import razorpay_logo from "./razorpay_logo.png";
 import stripe_logo from "./stripe_logo.png";
 import momo_logo from "./momo_logo.png";
 import vnpay_logo from "./vnpay_logo.png";
+import payos_logo from "./payos_logo.png";
 import cross_icon from "./cross_icon.png";
 import banner from "./banner.png";
 
@@ -96,6 +97,7 @@ export const assets = {
   stripe_logo,
   momo_logo,
   vnpay_logo,
+  payos_logo,
   cross_icon,
   banner,
 };
