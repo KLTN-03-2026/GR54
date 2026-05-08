@@ -52,7 +52,7 @@ const PlaceOrder = () => {
       const orderItems = selectedCartData
         .map((item) => {
           const product = structuredClone(
-            products.find((p) => p._id === item._id)
+            products.find((p) => p._id === item._id),
           );
           if (product) {
             product.size = item.size;
@@ -85,7 +85,7 @@ const PlaceOrder = () => {
         const response = await axios.post(
           `${backendUrl}/api/order/place`,
           orderData,
-          { headers: { token } }
+          { headers: { token } },
         );
         if (response.data.success) {
           setCartItems({});
@@ -98,16 +98,15 @@ const PlaceOrder = () => {
         const response = await axios.post(
           `${backendUrl}/api/payment/momo`,
           { ...orderData },
-          { headers: { token } }
+          { headers: { token } },
         );
         if (response.data.payUrl) window.location.href = response.data.payUrl;
         else toast.error("Không nhận được link thanh toán MoMo!");
-      } 
-       else if (method === "payos") {
+      } else if (method === "payos") {
         const response = await axios.post(
           `${backendUrl}/api/payos`,
           { ...orderData },
-          { headers: { token } }
+          { headers: { token } },
         );
         const payosUrl = response.data.checkoutUrl || response.data.payUrl;
         if (payosUrl) window.location.href = payosUrl;
@@ -209,28 +208,6 @@ const PlaceOrder = () => {
         <div className="mt-12">
           <Title text1="Phương thức thanh toán" />
           <div className="flex flex-col gap-3 lg:flex-row">
-            <div
-              onClick={() => setMethod("vnpay")}
-              className="flex items-center gap-3 border border-gray-300 p-2 px-3 cursor-pointer"
-            >
-              <p
-                className={`min-w-3.5 h-3.5 border rounded-full ${
-                  method === "vnpay" ? "bg-green-400" : ""
-                }`}
-              ></p>
-              <img src={assets.vnpay_logo} className="h-5 mx-4" alt="" />
-            </div>
-            <div
-              onClick={() => setMethod("momo")}
-              className="flex items-center gap-3 border border-gray-300 p-2 px-3 cursor-pointer"
-            >
-              <p
-                className={`min-w-3.5 h-3.5 border rounded-full ${
-                  method === "momo" ? "bg-green-400" : ""
-                }`}
-              ></p>
-              <img src={assets.momo_logo} className="h-5 mx-4" alt="" />
-            </div>
             <div
               onClick={() => setMethod("payos")}
               className="flex items-center gap-3 border border-gray-300 p-2 px-3 cursor-pointer"
