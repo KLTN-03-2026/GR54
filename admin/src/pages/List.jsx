@@ -46,7 +46,17 @@ const List = ({ token }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    if (Number(price) <= 0) {
+      return toast.error("Giá sản phẩm phải lớn hơn 0");
+    }
+
     try {
+      const hasImage = images.some((img) => img !== null);
+
+      if (!editingProduct && !hasImage) {
+        return toast.error("Vui lòng upload ít nhất 1 ảnh");
+      }
+
       const formData = new FormData();
       formData.append("name", name);
       formData.append("description", description);
@@ -58,8 +68,12 @@ const List = ({ token }) => {
       const defaultSizes = ["S", "M", "L", "XL", "XXL"];
       formData.append(
         "sizes",
-        JSON.stringify(defaultSizes.map((s) => ({ size: s, qty: 0 })))
+        JSON.stringify(defaultSizes.map((s) => ({ size: s, qty: 0 }))),
       );
+
+      if (editingProduct) {
+        formData.append("existingImages", JSON.stringify(editingProduct.image));
+      }
 
       images.forEach((img, idx) => {
         if (img) formData.append(`image${idx + 1}`, img);
@@ -121,7 +135,7 @@ const List = ({ token }) => {
       const res = await axios.post(
         backendUrl + "/api/product/remove",
         { id },
-        { headers: { token } }
+        { headers: { token } },
       );
       if (res.data.success) {
         toast.success(res.data.message);
@@ -159,7 +173,7 @@ const List = ({ token }) => {
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
   const paginatedProducts = filteredProducts.slice(
     (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
+    currentPage * itemsPerPage,
   );
 
   return (
