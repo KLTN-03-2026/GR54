@@ -8,14 +8,21 @@ import { useNavigate } from "react-router-dom";
 import { assets } from "../assets/assets";
 
 const Cart = () => {
-  const { products, cartItems, updateQuantity, currency } =
-    useContext(ShopContext);
+  // 🌟 ĐÃ GOM LẠI: Chỉ khai báo useContext đúng 1 lần duy nhất tại đây
+  const {
+    products,
+    cartItems,
+    updateQuantity,
+    currency,
+    discount,
+    setDiscount,
+  } = useContext(ShopContext);
+
   const navigate = useNavigate();
 
   const [cartData, setCartData] = useState([]);
   const [selectedItems, setSelectedItems] = useState({});
   const [voucherCode, setVoucherCode] = useState("");
-  const [discount, setDiscount] = useState(0);
 
   // Chuyển cartItems từ context thành array dễ dùng
   useEffect(() => {

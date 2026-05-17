@@ -8,8 +8,15 @@ import { ShopContext } from "../context/ShopContext";
 import { useLocation, useNavigate } from "react-router-dom";
 
 const PlaceOrder = () => {
-  const { backendUrl, token, deliveryFee, products, setCartItems, discount } =
-    useContext(ShopContext);
+  const {
+    backendUrl,
+    token,
+    deliveryFee,
+    products,
+    setCartItems,
+    discount,
+    setDiscount,
+  } = useContext(ShopContext);
   const navigate = useNavigate();
   const location = useLocation();
   const { selectedCartData = [] } = location.state || {};
@@ -89,6 +96,7 @@ const PlaceOrder = () => {
         );
         if (response.data.success) {
           setCartItems({});
+          setDiscount(0);
           toast.success("Đặt hàng thành công!");
           navigate("/orders");
         } else {

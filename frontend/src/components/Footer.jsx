@@ -8,10 +8,10 @@ const Footer = () => {
         <div>
           <img src={assets.logo} className="mb-5 w-32" alt="" />
           <p className="w-full md:w-2/3 text-gray-600">
-            Lorem ipsum dolor sit amet consectetur adipisicing elit. At odit
-            aut, ea autem unde officiis incidunt nostrum, fugit nihil numquam
-            iste consequatur accusantium! Quibusdam delectus, hic mollitia eum
-            ratione voluptatem!
+            CentralFashion là thương hiệu thời trang local brand hướng đến sự tự
+            do, sáng tạo và khẳng định phong cách cá nhân. Chúng tôi cam kết
+            mang đến những sản phẩm chất lượng cao, đón đầu xu hướng với trải
+            nghiệm mua sắm tuyệt vời nhất dành cho bạn.
           </p>
         </div>
 
@@ -37,7 +37,7 @@ const Footer = () => {
       <div>
         <hr className="border-gray-400" />
         <p className="py-5 text-sm text-center">
-          Copyright © 2025 Central Fashion. All rights reserved
+          Copyright © 2026 Central Fashion. All rights reserved
         </p>
       </div>
     </div>
