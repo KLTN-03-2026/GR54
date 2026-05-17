@@ -1,24 +1,28 @@
-// controllers/orderController.js
 import orderModel from "../models/orderModel.js";
 import userModel from "../models/userModel.js";
 import productModel from "../models/productModel.js";
-import { PayOS } from "@payos/node"
+import { PayOS } from "@payos/node";
 import { v4 as uuidv4 } from "uuid";
-import dotenv from "dotenv"
-dotenv.config();
-const generateNumericOrderCode = () => {
-    const uuid = uuidv4().replace(/-/g, "");
-    const hex = uuid.slice(0, 4);
-    const num = parseInt(hex, 16);
-    return num;
-  }
-const payos = new PayOS({
-    clientId: process.env.PAYOS_CLIENT_ID,
-    apiKey: process.env.PAYOS_API_KEY,
-    checksumKey: process.env.PAYOS_CHECKSUM_KEY,
-  });
+import dotenv from "dotenv";
 
-// COD
+dotenv.config();
+
+const generateNumericOrderCode = () => {
+  const uuid = uuidv4().replace(/-/g, "");
+  const hex = uuid.slice(0, 4);
+  const num = parseInt(hex, 16);
+  return num;
+};
+
+const payos = new PayOS({
+  clientId: process.env.PAYOS_CLIENT_ID,
+  apiKey: process.env.PAYOS_API_KEY,
+  checksumKey: process.env.PAYOS_CHECKSUM_KEY,
+});
+
+// =========================================================================
+// 1. ĐẶT HÀNG COD
+// =========================================================================
 const placeOrder = async (req, res) => {
   try {
     const {
@@ -103,15 +107,184 @@ const placeOrder = async (req, res) => {
   }
 };
 
-// MoMo (chỉ redirect, tạo đơn hàng ở callback)
+// =========================================================================
+// 2. KHỞI TẠO LIÊN KẾT THANH TOÁN PAYOS
+// =========================================================================
+export const payOsCallBack = async (req, res) => {
+  try {
+    const {
+      userId,
+      items,
+      amount,
+      cartAmount,
+      discount,
+      deliveryFee,
+      address,
+    } = req.body;
+
+    if (
+      cartAmount === undefined ||
+      discount === undefined ||
+      deliveryFee === undefined
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Thiếu thông tin thanh toán (cartAmount, discount, deliveryFee)",
+      });
+    }
+
+    // --- Kiểm tra tồn kho trước khi thanh toán ---
+    for (const item of items) {
+      const product = await productModel.findById(item._id);
+      if (!product) {
+        return res
+          .status(404)
+          .json({ success: false, message: "Sản phẩm không tồn tại" });
+      }
+
+      const sizeItem = product.sizes.find((s) => s.size === item.size);
+      if (!sizeItem || sizeItem.qty < item.quantity) {
+        return res.status(400).json({
+          success: false,
+          message: `Sản phẩm ${product.name} size ${item.size} không đủ hàng trong kho.`,
+        });
+      }
+    }
+
+    const orderCode = generateNumericOrderCode();
+
+    // Mã hóa thông tin đơn hàng chuyển tiếp qua URL sang hàm checkPayment xử lý khi thành công
+    const queryParams = new URLSearchParams({
+      userId,
+      amount,
+      cartAmount,
+      discount,
+      deliveryFee,
+      address: JSON.stringify(address),
+      items: JSON.stringify(items),
+    }).toString();
+
+    const order = {
+      amount: amount,
+      description: "MUA HANG",
+      orderCode: orderCode,
+      returnUrl: `http://localhost:4000/api/payos/check-payment?${queryParams}`,
+      cancelUrl: `http://localhost:5173/place-order`,
+      expiredAt: Math.floor(Date.now() / 1000) + 600, // Tăng lên 10 phút để khách kịp thao tác
+    };
+
+    const paymentLink = await payos.paymentRequests.create(order);
+
+    return res.status(200).json({
+      success: true,
+      checkoutUrl: paymentLink.checkoutUrl,
+      payUrl: paymentLink.checkoutUrl,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// =========================================================================
+// 3. XÁC THỰC KẾT QUẢ GIAO DỊCH PAYOS & LƯU DB (CHỈ GIỮ LẠI HÀM NÀY)
+// =========================================================================
+export const checkPayment = async (req, res) => {
+  try {
+    const {
+      cancel,
+      status,
+      orderCode,
+      userId,
+      amount,
+      cartAmount,
+      discount,
+      deliveryFee,
+      address,
+      items,
+    } = req.query;
+
+    if (cancel === "true" || status === "CANCELLED") {
+      console.log("Thanh toán đã bị hủy bởi người dùng");
+      return res.redirect(`http://localhost:5173/place-order`);
+    }
+
+    const parsedItems = JSON.parse(items);
+    const parsedAddress = JSON.parse(address);
+
+    // --- Bước 1: Trừ kho ---
+    for (const item of parsedItems) {
+      await productModel.updateOne(
+        { _id: item._id, "sizes.size": item.size },
+        { $inc: { "sizes.$.qty": -item.quantity } },
+      );
+
+      const product = await productModel.findById(item._id);
+      if (product) {
+        product.quantity = product.sizes.reduce((acc, s) => acc + s.qty, 0);
+        await product.save();
+      }
+    }
+
+    // --- Bước 2: Cập nhật / Xóa giỏ hàng của user ---
+    const userData = await userModel.findById(userId);
+    if (userData) {
+      const cartData = userData.cartData || {};
+
+      for (const item of parsedItems) {
+        if (!cartData[item._id] || !cartData[item._id][item.size]) continue;
+
+        const remainingQty = cartData[item._id][item.size] - item.quantity;
+        if (remainingQty > 0) {
+          cartData[item._id][item.size] = remainingQty;
+        } else {
+          delete cartData[item._id][item.size];
+        }
+
+        if (Object.keys(cartData[item._id]).length === 0) {
+          delete cartData[item._id];
+        }
+      }
+      await userModel.findByIdAndUpdate(userId, { cartData });
+    }
+
+    // --- Bước 3: Tạo đơn hàng hoàn chỉnh với đầy đủ các trường bắt buộc ---
+    const newOrder = new orderModel({
+      userId,
+      items: parsedItems,
+      amount: Number(amount),
+      cartAmount: Number(cartAmount), // Đầy đủ trường cartAmount
+      discount: Number(discount), // Đầy đủ trường discount
+      deliveryFee: Number(deliveryFee), // Đầy đủ trường deliveryFee
+      address: parsedAddress,
+      paymentMethod: "PayOS",
+      payment: true,
+      date: Date.now(),
+      status: "Đã thanh toán",
+      orderCode,
+    });
+
+    await newOrder.save();
+
+    // Điều hướng khách hàng về trang quản lý đơn hàng bên Frontend khi thành công
+    return res.redirect(`http://localhost:5173/orders`);
+  } catch (error) {
+    console.error("Lỗi khi xác thực thanh toán PayOS:", error.message);
+    return res.redirect(`http://localhost:5173/place-order`);
+  }
+};
+
+// =========================================================================
+// 4. CÁC HÀM XỬ LÝ KHÁC (MoMo, Lịch sử, Trạng thái...)
+// =========================================================================
 const placeOrderMomo = async (req, res) => {
   res.json({ success: true, message: "Tạo thanh toán MoMo OK" });
 };
 
-// All orders
 const allOrders = async (req, res) => {
   try {
-    const orders = await orderModel.find({});
+    const orders = await orderModel.find({}).sort({ date: -1 });
     res.json({ success: true, orders });
   } catch (error) {
     console.error(error);
@@ -119,11 +292,10 @@ const allOrders = async (req, res) => {
   }
 };
 
-// Orders của user
 const userOrders = async (req, res) => {
   try {
     const { userId } = req.body;
-    const orders = await orderModel.find({ userId });
+    const orders = await orderModel.find({ userId }).sort({ date: -1 });
     res.json({ success: true, orders });
   } catch (error) {
     console.error(error);
@@ -131,7 +303,6 @@ const userOrders = async (req, res) => {
   }
 };
 
-// Update trạng thái đơn hoặc thanh toán
 const updateStatus = async (req, res) => {
   try {
     const { orderId, status, payment } = req.body;
@@ -158,108 +329,6 @@ const updateStatus = async (req, res) => {
   }
 };
 
-//Call PayOS (ngothanhtrong)
-export const checkPayment = async (req,res) => {
-  try {
-      const { cancel, status, code, orderCode } = req.query;
-      console.log(cancel, status, code, orderCode);
-      if (cancel === "true" || status === "CANCELLED") {
-        console.log("Thanh toán đã bị hủy");
-        return res.redirect(`http://localhost:5173/place-order`);
-      }
-      console.log("Thanh toán thành công");
-      return res.redirect(`http://localhost:5173/place-order`);
-    } catch (error) {
-      console.error("Lỗi khi xử lý thanh toán:", error.message);
-      res.status(500).json({
-        message: "Đã xảy ra lỗi khi xử lý thanh toán",
-        error: error.message,
-      });
-    }
-}
-//Call PayOS (ngothanhtrong)
-export const payOsCallBack = async (req,res) => {
-  try{
-    
-    const orderCode = generateNumericOrderCode()
-    const tong_tien = req.body.amount
-    const userData = await userModel.findById(req.body.userId);
-    if (!userData) {
-      return res.status(404).json({ message: "Không tìm thấy người dùng để cập nhật giỏ hàng" });
-    }
-
-    const order = {
-        amount: tong_tien,
-        description: "MUA HANG",
-        orderCode: orderCode,
-        returnUrl: `http://localhost:5173`,
-        cancelUrl: `http://localhost:5173`,
-        expiredAt: Math.floor(Date.now() / 1000) + 60,
-      };
-      const paymentLink = await payos.paymentRequests.create(order);
-
-      for (const item of req.body.items) {
-        await productModel.updateOne(
-          { _id: item._id, "sizes.size": item.size },
-          { $inc: { "sizes.$.qty": -item.quantity } },
-        );
-
-        const product = await productModel.findById(item._id);
-        product.quantity = product.sizes.reduce((acc, s) => acc + s.qty, 0);
-        await product.save();
-      }
-
-      const cartData = userData.cartData || {};
-
-      for (const item of req.body.items) {
-        if (!cartData[item._id] || !cartData[item._id][item.size]) continue;
-
-        const remainingQty = cartData[item._id][item.size] - item.quantity;
-        if (remainingQty > 0) {
-          cartData[item._id][item.size] = remainingQty;
-        } else {
-          delete cartData[item._id][item.size];
-        }
-
-        if (Object.keys(cartData[item._id]).length === 0) {
-          delete cartData[item._id];
-        }
-      }
-
-      await userModel.findByIdAndUpdate(req.body.userId, { cartData });
-
-      const newOrder = new orderModel({
-        userId: req.body.userId,
-        items: req.body.items,
-        amount: tong_tien,
-        address: req.body.address,
-        paymentMethod: "PayOS",
-        payment: true,
-        date: Date.now(),
-        status: "Đã thanh toán",
-        orderCode,
-      });
-
-      await newOrder.save();
-
-      setTimeout(async () => {
-        try {
-          console.log("Đã tự động hủy đơn:", orderCode);
-        } catch (err) {
-          console.error("Lỗi khi xóa đơn:", err.message);
-        }
-      }, 60000);
-      return res.status(200).json({
-        checkoutUrl: paymentLink.checkoutUrl,
-        payUrl: paymentLink.checkoutUrl,
-      });
-    } catch (error) {
-      console.error(error);
-      return res.status(500).json({ message: error.message });
-    }
-  }
-
-// Callback MoMo
 const momoCallback = async (req, res) => {
   try {
     const { resultCode, extraData } = req.body;
@@ -269,13 +338,11 @@ const momoCallback = async (req, res) => {
       );
       const { orderId } = decoded;
 
-      // Cập nhật order đã thanh toán
       const order = await orderModel.findById(orderId);
       order.payment = true;
       order.status = "Đã thanh toán";
       await order.save();
 
-      // Trừ kho giống COD
       for (const item of order.items) {
         await productModel.updateOne(
           { _id: item._id, "sizes.size": item.size },
@@ -287,7 +354,6 @@ const momoCallback = async (req, res) => {
         await product.save();
       }
 
-      // Xóa giỏ hàng
       await userModel.findByIdAndUpdate(order.userId, { cartData: {} });
 
       return res.status(200).json({ message: "Order thanh toán thành công" });
