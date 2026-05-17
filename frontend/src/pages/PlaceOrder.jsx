@@ -8,15 +8,8 @@ import { ShopContext } from "../context/ShopContext";
 import { useLocation, useNavigate } from "react-router-dom";
 
 const PlaceOrder = () => {
-  const {
-    backendUrl,
-    token,
-    deliveryFee,
-    products,
-    setCartItems,
-    discount,
-    setDiscount,
-  } = useContext(ShopContext);
+  const { backendUrl, token, deliveryFee, products, setCartItems, discount } =
+    useContext(ShopContext);
   const navigate = useNavigate();
   const location = useLocation();
   const { selectedCartData = [] } = location.state || {};
@@ -96,7 +89,6 @@ const PlaceOrder = () => {
         );
         if (response.data.success) {
           setCartItems({});
-          setDiscount(0);
           toast.success("Đặt hàng thành công!");
           navigate("/orders");
         } else {
@@ -112,7 +104,7 @@ const PlaceOrder = () => {
         else toast.error("Không nhận được link thanh toán MoMo!");
       } else if (method === "payos") {
         const response = await axios.post(
-          `${backendUrl}/api/payos`,
+          `${backendUrl}/api/payos/create`,
           { ...orderData },
           { headers: { token } },
         );
