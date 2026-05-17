@@ -5,7 +5,8 @@ import Title from "../components/Title";
 import ProductItem from "../components/ProductItem";
 
 const Collection = () => {
-  const { products, search, showSearch } = useContext(ShopContext);
+  const { products, search, showSearch, currentPage, setCurrentPage } =
+    useContext(ShopContext);
 
   const [showFilter, setShowFilter] = useState(false);
   const [filterProducts, setFilterProducts] = useState([]);
@@ -19,7 +20,6 @@ const Collection = () => {
   const [priceMax, setPriceMax] = useState("");
 
   // Pagination
-  const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 8;
 
   // Toggle Category
@@ -46,19 +46,19 @@ const Collection = () => {
 
     if (showSearch && search.trim()) {
       productCopy = productCopy.filter((item) =>
-        item.name.toLowerCase().includes(search.toLowerCase().trim())
+        item.name.toLowerCase().includes(search.toLowerCase().trim()),
       );
     }
 
     if (category.length > 0) {
       productCopy = productCopy.filter((item) =>
-        category.includes(item.category)
+        category.includes(item.category),
       );
     }
 
     if (subCategory.length > 0) {
       productCopy = productCopy.filter((item) =>
-        subCategory.includes(item.subCategory)
+        subCategory.includes(item.subCategory),
       );
     }
 
@@ -66,7 +66,7 @@ const Collection = () => {
     if (priceMin !== "" && priceMax !== "") {
       productCopy = productCopy.filter(
         (item) =>
-          item.price >= Number(priceMin) && item.price <= Number(priceMax)
+          item.price >= Number(priceMin) && item.price <= Number(priceMax),
       );
     }
 
@@ -103,7 +103,6 @@ const Collection = () => {
     const filtered = applyFilter();
     const sorted = applySort(filtered);
     setFilterProducts(sorted);
-    setCurrentPage(1);
   }, [
     products,
     search,
@@ -118,7 +117,7 @@ const Collection = () => {
   const totalPages = Math.ceil(filterProducts.length / itemsPerPage);
   const paginatedProducts = filterProducts.slice(
     (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
+    currentPage * itemsPerPage,
   );
 
   return (
@@ -178,8 +177,8 @@ const Collection = () => {
                 {sc === "Topwear"
                   ? "Áo"
                   : sc === "Bottomwear"
-                  ? "Quần"
-                  : "Áo khoác"}
+                    ? "Quần"
+                    : "Áo khoác"}
               </label>
             ))}
           </div>
