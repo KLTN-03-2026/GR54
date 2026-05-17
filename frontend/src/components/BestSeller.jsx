@@ -17,10 +17,10 @@ const BestSeller = () => {
       <div className="text-center text-3xl py-8">
         <Title text1={"SẢN PHẨM"} text2={"BÁN CHẠY"} />
         <p className="w-3/4 m-auto text-xs sm:text-sm md:text-base text-gray-600">
-          Lorem ipsum dolor sit amet consectetur, adipisicing elit. Maxime
-          dignissimos consequatur dolorem ut ad animi cum impedit quasi
-          corporis? Optio cumque est ipsa dicta praesentium numquam voluptatibus
-          quisquam veritatis recusandae!
+          Không phải ngẫu nhiên mà những sản phẩm này lại chiếm trọn tình cảm
+          của các tín đồ thời trang. Hãy cùng điểm qua những bộ trang phục hoàn
+          hảo từ đường kim mũi chỉ, mang lại cho bạn sự tự tin tuyệt đối mỗi khi
+          diện lên người.
         </p>
       </div>
 
