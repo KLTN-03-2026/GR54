@@ -16,7 +16,7 @@ const Customers = ({ token }) => {
     try {
       const res = await axios.get(
         backendUrl + `/api/admin/users/all-with-rank?search=${search}`,
-        { headers: { token } }
+        { headers: { token } },
       );
       if (res.data.success) setUsers(res.data.users);
       else toast.error(res.data.message);
@@ -35,7 +35,7 @@ const Customers = ({ token }) => {
       const res = await axios.post(
         backendUrl + "/api/admin/users/remove",
         { id },
-        { headers: { token } }
+        { headers: { token } },
       );
       if (res.data.success) {
         toast.success(res.data.message);
@@ -51,7 +51,7 @@ const Customers = ({ token }) => {
       const res = await axios.post(
         backendUrl + "/api/admin/users/toggle-lock",
         { id },
-        { headers: { token } }
+        { headers: { token } },
       );
       if (res.data.success) fetchUsers();
     } catch (error) {
@@ -64,7 +64,7 @@ const Customers = ({ token }) => {
       const res = await axios.post(
         backendUrl + "/api/admin/users/set-role",
         { id, role },
-        { headers: { token } }
+        { headers: { token } },
       );
       if (res.data.success) fetchUsers();
     } catch (error) {
@@ -79,7 +79,7 @@ const Customers = ({ token }) => {
   const totalPages = Math.ceil(filteredUsers.length / itemsPerPage);
   const paginatedUsers = filteredUsers.slice(
     (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
+    currentPage * itemsPerPage,
   );
 
   return (
@@ -123,7 +123,6 @@ const Customers = ({ token }) => {
               <th className="px-4 py-2 text-left">Email</th>
               <th className="px-4 py-2 text-left">Số điện thoại</th>
               <th className="px-4 py-2 text-left">Khóa</th>
-              <th className="px-4 py-2 text-left">Role</th>
               <th className="px-4 py-2 text-left">Tổng đơn hàng</th>
               <th className="px-4 py-2 text-left">Hạng</th>
               <th className="px-4 py-2 text-left">Hành động</th>
@@ -145,16 +144,7 @@ const Customers = ({ token }) => {
                     {user.isLocked ? "Đã khóa" : "Mở khóa"}
                   </button>
                 </td>
-                <td className="px-4 py-2">
-                  <select
-                    value={user.role}
-                    onChange={(e) => setRole(user._id, e.target.value)}
-                    className="border rounded p-1"
-                  >
-                    <option value="customer">Customer</option>
-                    <option value="admin">Admin</option>
-                  </select>
-                </td>
+
                 <td className="px-4 py-2">{user.totalOrders || 0}</td>
                 <td className="px-4 py-2">{user.rank || "Chưa mua"}</td>
                 <td className="px-4 py-2">

@@ -16,10 +16,11 @@ const LatestCollection = () => {
       <div className="text-center py-8 text-3xl">
         <Title text1={"BỘ SƯU TẬP"} text2={"MỚI"} />
         <p className="w-3/4 m-auto text-xs sm:text-sm md:text-base text-gray-600">
-          Lorem ipsum, dolor sit amet consectetur adipisicing elit. Nisi
-          molestiae maxime nam laboriosam blanditiis, sint distinctio minima non
-          omnis eaque veritatis iusto facilis, nemo velit dolores eveniet
-          consequuntur earum repudiandae!
+          Đột phá diện mạo với những thiết kế mới nhất nằm trong bộ sưu tập độc
+          quyền mùa này. Trải nghiệm sự kết hợp hoàn hảo giữa chất liệu cao cấp,
+          form dáng phóng khoáng và những gam màu xu hướng, giúp bạn tự tin
+          khẳng định phong cách riêng bản sắc cá nhân độc nhất tại
+          CentralFashion.
         </p>
       </div>
 

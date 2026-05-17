@@ -15,6 +15,8 @@ const ShopContextProvider = (props) => {
   const [token, setToken] = useState("");
   const [discount, setDiscount] = useState(0);
 
+  const [currentPage, setCurrentPage] = useState(1);
+
   const navigate = useNavigate();
 
   const addToCart = async (itemId, size) => {
@@ -51,7 +53,7 @@ const ShopContextProvider = (props) => {
         await axios.post(
           backendUrl + "/api/cart/add",
           { itemId, size },
-          { headers: { token } }
+          { headers: { token } },
         );
       } catch (error) {
         console.log(error);
@@ -86,7 +88,7 @@ const ShopContextProvider = (props) => {
         await axios.post(
           backendUrl + "/api/cart/update",
           { itemId, size, quantity },
-          { headers: { token } }
+          { headers: { token } },
         );
       } catch (error) {
         console.log(error);
@@ -130,7 +132,7 @@ const ShopContextProvider = (props) => {
       const response = await axios.post(
         backendUrl + "/api/cart/get",
         {},
-        { headers: { token } }
+        { headers: { token } },
       );
 
       if (response.data.success) {
@@ -181,6 +183,8 @@ const ShopContextProvider = (props) => {
     discount,
     setDiscount,
     token,
+    currentPage,
+    setCurrentPage,
   };
 
   return (

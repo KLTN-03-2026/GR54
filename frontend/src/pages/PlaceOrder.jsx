@@ -8,8 +8,15 @@ import { ShopContext } from "../context/ShopContext";
 import { useLocation, useNavigate } from "react-router-dom";
 
 const PlaceOrder = () => {
-  const { backendUrl, token, deliveryFee, products, setCartItems, discount } =
-    useContext(ShopContext);
+  const {
+    backendUrl,
+    token,
+    deliveryFee,
+    products,
+    setCartItems,
+    discount,
+    setDiscount,
+  } = useContext(ShopContext);
   const navigate = useNavigate();
   const location = useLocation();
   const { selectedCartData = [] } = location.state || {};
@@ -52,7 +59,7 @@ const PlaceOrder = () => {
       const orderItems = selectedCartData
         .map((item) => {
           const product = structuredClone(
-            products.find((p) => p._id === item._id)
+            products.find((p) => p._id === item._id),
           );
           if (product) {
             product.size = item.size;
@@ -85,10 +92,11 @@ const PlaceOrder = () => {
         const response = await axios.post(
           `${backendUrl}/api/order/place`,
           orderData,
-          { headers: { token } }
+          { headers: { token } },
         );
         if (response.data.success) {
           setCartItems({});
+          setDiscount(0);
           toast.success("Đặt hàng thành công!");
           navigate("/orders");
         } else {
@@ -98,10 +106,19 @@ const PlaceOrder = () => {
         const response = await axios.post(
           `${backendUrl}/api/payment/momo`,
           { ...orderData },
-          { headers: { token } }
+          { headers: { token } },
         );
         if (response.data.payUrl) window.location.href = response.data.payUrl;
         else toast.error("Không nhận được link thanh toán MoMo!");
+      } else if (method === "payos") {
+        const response = await axios.post(
+          `${backendUrl}/api/payos`,
+          { ...orderData },
+          { headers: { token } },
+        );
+        const payosUrl = response.data.checkoutUrl || response.data.payUrl;
+        if (payosUrl) window.location.href = payosUrl;
+        else toast.error("Không nhận được link thanh toán PayOS");
       } else {
         toast.error("Vui lòng chọn phương thức thanh toán!");
       }
@@ -200,26 +217,15 @@ const PlaceOrder = () => {
           <Title text1="Phương thức thanh toán" />
           <div className="flex flex-col gap-3 lg:flex-row">
             <div
-              onClick={() => setMethod("vnpay")}
+              onClick={() => setMethod("payos")}
               className="flex items-center gap-3 border border-gray-300 p-2 px-3 cursor-pointer"
             >
               <p
                 className={`min-w-3.5 h-3.5 border rounded-full ${
-                  method === "vnpay" ? "bg-green-400" : ""
+                  method === "payos" ? "bg-green-400" : ""
                 }`}
               ></p>
-              <img src={assets.vnpay_logo} className="h-5 mx-4" alt="" />
-            </div>
-            <div
-              onClick={() => setMethod("momo")}
-              className="flex items-center gap-3 border border-gray-300 p-2 px-3 cursor-pointer"
-            >
-              <p
-                className={`min-w-3.5 h-3.5 border rounded-full ${
-                  method === "momo" ? "bg-green-400" : ""
-                }`}
-              ></p>
-              <img src={assets.momo_logo} className="h-5 mx-4" alt="" />
+              <img src={assets.payos_logo} className="h-5 mx-4" alt="" />
             </div>
             <div
               onClick={() => setMethod("cod")}

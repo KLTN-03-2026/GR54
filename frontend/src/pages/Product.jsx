@@ -15,7 +15,10 @@ const Product = () => {
     const prod = products.find((item) => item._id === productId);
     if (prod) {
       setProductData(prod);
-      if (!image) setImage(prod.image[0]);
+      setImage(prod.image[0]);
+      setSize("");
+
+      window.scrollTo(0, 0);
     }
   }, [productId, products]);
 
@@ -66,8 +69,8 @@ const Product = () => {
             {productData.quantity === 0
               ? "Hết hàng"
               : productData.quantity < 5
-              ? `Còn ${productData.quantity} sản phẩm`
-              : ""}
+                ? `Còn ${productData.quantity} sản phẩm`
+                : ""}
           </p>
 
           <p className="mt-5 text-gray-500 md:w-4/5">
