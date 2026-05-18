@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { ShopContext } from "../context/ShopContext";
 import { assets } from "../assets/assets";
 import RelatedProducts from "../components/RelatedProducts";
+import { toast } from "sonner"; // 1. Import toast từ sonner ở đây
 
 const Product = () => {
   const { productId } = useParams();
@@ -25,6 +26,22 @@ const Product = () => {
   if (!productData) return <div className="opacity-0"></div>;
 
   const isOutOfStock = productData.quantity === 0;
+
+  // 2. Viết hàm xử lý khi click "Thêm vào giỏ hàng"
+  const handleAddToCart = () => {
+    if (!size) {
+      toast.error("Vui lòng chọn size trước khi thêm vào giỏ hàng!");
+      return;
+    }
+
+    // Gọi hàm từ Context để thêm sản phẩm
+    addToCart(productData._id, size);
+
+    // Bắn thông báo Sonner cực mượt
+    toast.success("Thêm vào giỏ hàng thành công!", {
+      description: `${productData.name} - Size: ${size}`,
+    });
+  };
 
   return (
     <div className="border-t-2 pt-10 transition-opacity ease-in duration-500 opacity-100">
@@ -78,7 +95,6 @@ const Product = () => {
           </p>
 
           {/* Select size */}
-          {/* Select size */}
           <div className="flex flex-col gap-4 my-8">
             <p>Chọn size</p>
             <div className="flex gap-2">
@@ -97,11 +113,12 @@ const Product = () => {
             </div>
           </div>
 
+          {/* 3. Thay đổi onClick từ inline thành hàm handleAddToCart */}
           <button
             className={`bg-black text-white px-8 py-3 text-sm cursor-pointer active:bg-gray-700 hover:bg-gray-900 ${
               isOutOfStock || !size ? "opacity-50 cursor-not-allowed" : ""
             }`}
-            onClick={() => addToCart(productData._id, size)}
+            onClick={handleAddToCart}
             disabled={isOutOfStock || !size}
           >
             Thêm vào giỏ hàng
